@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Factu</title>
+<style>
+:root{color-scheme:light;--verde:#00be5c;--verde-claro:#e3f9ec;--tinta:#0a2e1e;--suave:#5a7265;--linea:#d5e6dc;--rojo:#c2321f}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:var(--tinta);font:15px/1.45 ui-rounded,-apple-system,system-ui,sans-serif}
+header{background:var(--verde);padding:18px 20px;border-bottom:3px solid var(--tinta)}
+.tira{max-width:600px;margin:0 auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+h1{margin:0;font-size:30px;font-weight:800;letter-spacing:-.03em;display:flex;align-items:center;gap:10px;margin-right:auto}
+h2{font-size:19px;font-weight:800;letter-spacing:-.01em;margin:0 0 10px}
+main{max-width:640px;margin:0 auto;padding:8px 20px 60px}
+section{padding:22px 0;border-bottom:2px dashed var(--linea)}
+section:last-of-type{border-bottom:0}
+label{display:block;font-size:13px;font-weight:700;color:var(--suave);margin:12px 0 5px}
+textarea{width:100%;padding:10px 12px;border:2px solid var(--linea);border-radius:10px;font:12px ui-monospace,Menlo,monospace;color:var(--tinta)}
+input,select{width:100%;padding:10px 12px;border:2px solid var(--linea);border-radius:10px;background:#fff;color:var(--tinta);font:inherit;font-weight:600}
+input:focus,select:focus{outline:0;border-color:var(--verde);background:var(--verde-claro)}
+input[type=checkbox]{width:18px;height:18px;margin:0 8px 0 0;accent-color:var(--tinta);vertical-align:-4px}
+.monto{display:flex;align-items:baseline;gap:12px;border-bottom:3px solid var(--tinta);margin-bottom:6px}
+.monto span{font-size:22px;font-weight:800;color:var(--verde)}
+.monto input{border:0;border-radius:0;padding:0;font-size:60px;font-weight:800;letter-spacing:-.04em;line-height:1.1}
+.monto input::placeholder{color:#c3d9cc}
+.dos{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+@media (max-width:520px){.dos{grid-template-columns:1fr}}
+details{margin-top:12px}
+summary{cursor:pointer;font-weight:800;color:var(--tinta);text-decoration:underline;text-decoration-color:var(--verde);text-decoration-thickness:3px;text-underline-offset:4px}
+button{font:inherit;font-weight:800;padding:10px 18px;border-radius:10px;border:2px solid var(--tinta);background:#fff;color:var(--tinta);cursor:pointer}
+button:active:enabled{transform:translate(2px,2px);box-shadow:none}
+button.principal{background:var(--verde);box-shadow:4px 4px 0 var(--tinta);font-size:17px;padding:13px 24px}
+button:disabled{opacity:.4;cursor:default}
+.fila{display:flex;gap:12px;margin-top:18px;flex-wrap:wrap;align-items:center}
+.interruptor{margin:0;color:var(--tinta);display:flex;align-items:center}
+.modo{padding:5px 12px;border-radius:6px;font-size:12px;font-weight:800;letter-spacing:.06em;transform:rotate(-2deg)}
+.modo.prod{background:var(--tinta);color:#fff}.modo.homo{background:#ffd84d;color:var(--tinta)}
+#resumen{border:0;background:var(--verde-claro);padding:24px 22px 34px;margin:20px 0;
+ -webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/18px 100%}
+.total{font-size:44px;font-weight:800;letter-spacing:-.03em;margin-bottom:10px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:7px 16px;margin:0}dt{color:var(--suave)}dd{margin:0;text-align:right;font-weight:700}
+.aviso{background:#fff;border:2px solid var(--tinta);border-radius:10px;padding:12px 14px;margin-top:16px;font-size:14px;overflow-wrap:anywhere}
+#mensaje{white-space:pre-line;font-weight:700;padding:14px 16px;border-radius:10px;border:2px solid var(--tinta)}
+#mensaje.ok{background:var(--verde);}#mensaje.mal{background:#fff;border-color:var(--rojo);color:var(--rojo)}
+#avisos{border:0;padding-bottom:0}
+table{width:100%;border-collapse:collapse;font-size:14px}td{padding:10px 4px;border-top:1px solid var(--linea)}tr:first-child td{border-top:0}
+td button{padding:4px 10px;font-size:12px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><div class="tira">
+  <h1><svg width="38" height="38" viewBox="100 100 824 824" aria-hidden="true"><g transform="rotate(-7 512 522)"><path d="M318 260h440v528l-44 52-44-52-44 52-44-52-44 52-44-52-44 52-44-52-44 52-44-52z" fill="#0a2e1e"/><path d="M292 232h440v528l-44 52-44-52-44 52-44-52-44 52-44-52-44 52-44-52-44 52-44-52z" fill="#fff"/><path d="M386 316h252v66H456v43h140v66H456v43h182v66H386z" fill="#0a2e1e"/></g></svg>factu</h1>
+  <label class="interruptor" id="interruptor"><input type="checkbox" id="prueba">Modo prueba</label>
+  <span id="modo" class="modo">…</span>
+  <button type="button" id="abrirAjustes">Ajustes</button>
+</div></header>
+<main>
+<div id="ajustes" hidden>
+<section>
+  <h2>1. Tus datos</h2>
+  <form id="fdatos">
+    <label for="a_razon_social">Nombre o razón social (como figura en ARCA)</label><input id="a_razon_social" required>
+    <div class="dos">
+      <div><label for="a_cuit">CUIT</label><input id="a_cuit" inputmode="numeric" required></div>
+      <div><label for="a_condicion_iva">Condición frente al IVA</label><select id="a_condicion_iva"><option>Responsable Monotributo</option><option>IVA Responsable Inscripto</option><option>IVA Exento</option></select></div>
+    </div>
+    <label for="a_domicilio">Domicilio comercial</label><input id="a_domicilio" required>
+    <div class="dos">
+      <div><label for="a_ingresos_brutos">Ingresos Brutos</label><input id="a_ingresos_brutos" required></div>
+      <div><label for="a_inicio_actividades">Inicio de actividades</label><input id="a_inicio_actividades" placeholder="01/01/2024" required></div>
+      <div><label for="a_punto_venta">Punto de venta (exportación, Web Services)</label><input id="a_punto_venta" inputmode="numeric" required></div>
+      <div><label for="a_entorno">Modo al abrir</label><select id="a_entorno"><option value="homo">Prueba</option><option value="prod">Facturas reales</option></select></div>
+    </div>
+    <label for="a_carpeta">Carpeta donde guardar los PDF</label><input id="a_carpeta" required>
+    <div class="fila"><button class="principal">Guardar datos</button></div>
+  </form>
+</section>
+<section>
+  <h2>2. Pedido de certificado</h2>
+  <p>Crea tu clave privada en tu computadora (no sale de ahí) y el pedido que se sube a ARCA.</p>
+  <div class="fila"><button type="button" id="generar">Generar y copiar pedido</button></div>
+  <textarea id="csr" rows="5" readonly hidden></textarea>
+</section>
+<section>
+  <h2>3. En arca.gob.ar, con tu clave fiscal</h2>
+  <details><summary>Para probar (homologación)</summary><ol>
+    <li>Administrador de Relaciones → Adherir servicio → ARCA → Servicios interactivos → <b>WSASS</b>. Cerrá sesión y volvé a entrar.</li>
+    <li>WSASS → Nuevo certificado → nombre <b>facturae</b> → pegá el pedido → Crear DN y obtener certificado.</li>
+    <li>WSASS → Crear autorización a servicio → <b>facturae</b>, tu CUIT, servicio <b>wsfex</b>.</li>
+  </ol></details>
+  <details><summary>Para facturar de verdad (producción)</summary><ol>
+    <li>Administración de Certificados Digitales → Agregar alias <b>facturae</b> → subí el pedido → Ver → descargá el certificado.</li>
+    <li>Administrador de Relaciones → Nueva relación → ARCA → WebServices → <b>Factura electrónica de exportación</b> → Computador Fiscal <b>facturae</b>.</li>
+    <li>Puntos de venta y domicilios → A/B/M → uno de <b>Comprobantes de Exportación - Web Services</b>.</li>
+  </ol></details>
+</section>
+<section>
+  <h2>4. Pegá tus certificados</h2>
+  <label for="c_entorno">Cuál es</label>
+  <select id="c_entorno"><option value="homo">De prueba (WSASS)</option><option value="prod">De producción</option></select>
+  <label for="c_pem">Certificado</label>
+  <textarea id="c_pem" rows="5" placeholder="-----BEGIN CERTIFICATE-----"></textarea>
+  <div class="fila"><button type="button" id="guardarCert">Guardar certificado</button><button type="button" id="verificar">Verificar con ARCA</button></div>
+  <p id="archivos"></p>
+  <div class="fila"><button type="button" class="principal" id="listo">Listo, ir a facturar</button></div>
+</section>
+</div>
+<form id="formulario">
+<section>
+  <h2>¿Cuánto vas a facturar?</h2>
+  <div class="monto"><span>USD</span><input id="monto" inputmode="decimal" placeholder="1000" required aria-label="Importe en USD" autocomplete="off"></div>
+  <label for="elegido">¿A quién?</label>
+  <select id="elegido"></select>
+  <details id="editor">
+    <summary>Datos del cliente (del exterior)</summary>
+    <label for="nombre">Nombre o razón social</label>
+    <input id="nombre" maxlength="200" required>
+    <label for="domicilio">Domicilio</label>
+    <input id="domicilio" maxlength="300" required>
+    <div class="dos">
+      <div><label for="pais">País</label><select id="pais" required></select></div>
+      <div><label for="cuit">Tipo de cliente (CUIT país)</label><select id="cuit" required></select></div>
+    </div>
+    <label for="idimp">ID impositivo del cliente (opcional)</label>
+    <input id="idimp" placeholder="Si lo dejás vacío se usa el CUIT país">
+    <div class="fila">
+      <button type="button" id="guardar">Guardar cliente</button>
+      <button type="button" id="borrar">Quitar de la lista</button>
+    </div>
+  </details>
+</section>
+<section>
+  <h2>Detalle</h2>
+  <div class="dos">
+    <div><label for="descripcion">Concepto</label><input id="descripcion" required></div>
+    <div><label for="fecha">Fecha</label><input id="fecha" type="date" required></div>
+    <div><label for="forma">Forma de pago</label><input id="forma" maxlength="50" required></div>
+    <div><label for="incoterms">Incoterms (opcional)</label><input id="incoterms" maxlength="3"></div>
+  </div>
+  <div class="fila"><button class="principal" id="revisar">Revisar factura →</button></div>
+</section>
+</form>
+
+<section id="resumen" hidden>
+  <h2>Mirala bien antes de emitir</h2>
+  <div class="total" id="rtotal"></div>
+  <dl id="rdatos"></dl>
+  <div class="aviso" id="previas" hidden>
+    <div id="lprevias"></div>
+    <label style="color:inherit"><input type="checkbox" id="repetida">Ya vi que hay facturas de este mes y quiero emitir otra</label>
+  </div>
+  <div class="fila">
+    <button class="principal" id="emitir">Emitir</button>
+    <button id="cancelar">Volver</button>
+  </div>
+</section>
+
+<section id="avisos" hidden><div id="mensaje" role="status"></div></section>
+
+<section id="lista">
+  <h2>Tus facturas</h2>
+  <table><tbody id="historial"></tbody></table>
+</section>
+</main>
+
+<script>
+const TOKEN="__TOKEN__", $=id=>document.getElementById(id);
+let estado, listas, borrador, entorno;
+
+async function api(ruta, cuerpo){
+  const r=await fetch(ruta,{method:cuerpo?"POST":"GET",headers:{"X-Token":TOKEN,"Content-Type":"application/json"},body:cuerpo&&JSON.stringify(cuerpo)});
+  const d=await r.json();
+  if(!r.ok) throw new Error(d.error||"Algo falló");
+  return d;
+}
+function decir(texto,clase){ $("avisos").hidden=!texto; $("mensaje").textContent=texto||""; $("mensaje").className=clase||""; if(texto)$("avisos").scrollIntoView({block:"nearest"}); }
+function opciones(sel, lista, valor, texto){ sel.replaceChildren(...lista.map(x=>new Option(texto(x),valor(x)))); }
+
+function ponerCuits(elegido){
+  const nombre=$("pais").selectedOptions[0]?.text;
+  let l=listas.cuits.filter(c=>c.nombre.startsWith(nombre+" -"));
+  if(!l.length) l=listas.cuits;
+  opciones($("cuit"),l,c=>c.cuit,c=>c.nombre);
+  if(elegido) $("cuit").value=String(elegido);
+}
+function cargarCliente(c){
+  $("nombre").value=c?.nombre||""; $("domicilio").value=c?.domicilio||"";
+  $("idimp").value=c?.id_impositivo||"";
+  $("pais").value=c?String(c.pais):"";
+  ponerCuits(c?.cuit_pais);
+  $("editor").open=!c;
+}
+function ponerClientes(seleccion){
+  const nombres=estado.clientes.map(c=>c.nombre);
+  opciones($("elegido"),[...nombres,""],x=>x,x=>x||"➕ Cliente nuevo");
+  $("elegido").value=seleccion??nombres[0]??"";
+  cargarCliente(estado.clientes.find(c=>c.nombre===$("elegido").value));
+}
+function cliente(){
+  const par=$("cuit").selectedOptions[0]?.text||"";
+  return {nombre:$("nombre").value, domicilio:$("domicilio").value, pais:$("pais").value,
+    pais_nombre:$("pais").selectedOptions[0]?.text||"", cuit_pais:$("cuit").value,
+    tipo:par.includes(" - ")?par.split(" - ").pop():"", id_impositivo:$("idimp").value};
+}
+function pintarHistorial(){
+  $("historial").replaceChildren(...(estado.historial.length?estado.historial.map(f=>{
+    const tr=document.createElement("tr");
+    const numero=String(f.punto_venta).padStart(5,"0")+"-"+String(f.numero).padStart(8,"0");
+    for(const t of [f.fecha.split("-").reverse().join("/"), numero, f.cliente, "USD "+f.monto]){ const td=document.createElement("td"); td.textContent=t; tr.append(td); }
+    const b=document.createElement("button"); b.textContent="PDF";
+    b.onclick=()=>api("/api/abrir",{entorno,numero:f.numero,punto_venta:f.punto_venta}).catch(e=>decir(e.message,"mal"));
+    const td=document.createElement("td"); td.append(b); tr.append(td); return tr;
+  }):[Object.assign(document.createElement("tr"),{innerHTML:"<td>Todavía ninguna.</td>"})]));
+}
+function ocultarResumen(){ borrador=null; $("resumen").hidden=true; }
+
+const CAMPOS=["razon_social","cuit","condicion_iva","domicilio","ingresos_brutos","inicio_actividades","punto_venta","entorno","carpeta"];
+let ajustes;
+function pintarAjustes(a){
+  ajustes=a;
+  for(const c of CAMPOS) $("a_"+c).value=c==="cuit"?(a.cuit||""):a[c];
+  const si=k=>a.archivos[k]?"✓":"falta";
+  $("archivos").textContent="Clave: "+si("clave")+" · Certificado de prueba: "+si("cert_homo")+" · de producción: "+si("cert_prod");
+}
+function verAjustes(si){
+  ocultarResumen(); decir("");
+  $("ajustes").hidden=!si; $("formulario").hidden=si; $("lista").hidden=si;
+}
+const conAviso=f=>async ev=>{ ev.preventDefault(); try{ await f() }catch(e){ decir(e.message,"mal") } };
+$("abrirAjustes").onclick=conAviso(async()=>{ pintarAjustes(await api("/api/ajustes")); verAjustes(true); });
+$("fdatos").onsubmit=conAviso(async()=>{
+  pintarAjustes(await api("/api/ajustes",Object.fromEntries(CAMPOS.map(c=>[c,$("a_"+c).value])))); decir("Datos guardados.","ok");
+});
+$("generar").onclick=conAviso(async()=>{
+  const r=await api("/api/pedido",{}); $("csr").value=r.csr; $("csr").hidden=false; $("csr").select();
+  const copiado=document.execCommand("copy"); pintarAjustes(await api("/api/ajustes"));
+  decir(copiado?"Pedido copiado. Pegalo en ARCA.":"Copiá el texto del recuadro (Ctrl+C, o Cmd+C en Mac) y pegalo en ARCA.","ok");
+});
+$("guardarCert").onclick=conAviso(async()=>{
+  pintarAjustes(await api("/api/certificado",{entorno:$("c_entorno").value,pem:$("c_pem").value})); $("c_pem").value=""; decir("Certificado guardado.","ok");
+});
+$("verificar").onclick=conAviso(async()=>{
+  decir("Consultando a ARCA…"); const r=await api("/api/verificar",{entorno:$("c_entorno").value}); decir(r.detalle,r.bien?"ok":"mal");
+});
+$("listo").onclick=conAviso(async()=>{ verAjustes(false); await cargar(); });
+async function inicio(){
+  const a=await api("/api/ajustes");
+  if(!a.configurado){ pintarAjustes(a); verAjustes(true); $("modo").hidden=$("interruptor").hidden=true; return; }
+  await cargar();
+}
+
+async function cargar(e){
+  ocultarResumen(); decir(""); $("modo").hidden=$("interruptor").hidden=false;
+  const nuevo=await api("/api/estado"+(e?"?entorno="+e:""));
+  entorno=e||nuevo.entorno_por_defecto;
+  estado=e?nuevo:await api("/api/estado?entorno="+entorno);
+  $("prueba").checked=entorno==="homo";
+  $("modo").textContent=entorno==="prod"?"FACTURAS REALES":"PRUEBA, sin validez";
+  $("modo").className="modo "+entorno;
+  pintarHistorial();
+  $("revisar").disabled=true;
+  listas=await api("/api/paises?entorno="+entorno);
+  opciones($("pais"),[{codigo:"",nombre:"Elegí un país"},...listas.paises],p=>p.codigo,p=>p.nombre);
+  $("fecha").value=estado.hoy;
+  $("descripcion").value=estado.factura.descripcion; $("forma").value=estado.factura.forma_pago; $("incoterms").value=estado.factura.incoterms||"";
+  ponerClientes();
+  $("revisar").disabled=false;
+}
+
+$("prueba").onchange=()=>cargar($("prueba").checked?"homo":"prod").catch(e=>decir(e.message,"mal"));
+$("elegido").onchange=()=>{ cargarCliente(estado.clientes.find(c=>c.nombre===$("elegido").value)); ocultarResumen(); };
+$("pais").onchange=()=>ponerCuits();
+$("formulario").oninput=ocultarResumen;
+$("guardar").onclick=async()=>{ try{ const c=cliente(); estado.clientes=await api("/api/clientes",c); ponerClientes(c.nombre.trim()); decir("Cliente guardado.","ok"); }catch(e){decir(e.message,"mal")} };
+$("borrar").onclick=async()=>{ const n=$("elegido").value; if(!n||!confirm("¿Quitar a "+n+" de la lista?"))return; try{ estado.clientes=await api("/api/clientes/borrar",{nombre:n}); ponerClientes(); }catch(e){decir(e.message,"mal")} };
+
+$("formulario").onsubmit=async ev=>{
+  ev.preventDefault(); ocultarResumen(); decir("Consultando a ARCA…"); $("revisar").disabled=true;
+  try{
+    const r=await api("/api/preparar",{entorno,cliente:cliente(),monto:$("monto").value,fecha:$("fecha").value,
+      factura:{descripcion:$("descripcion").value,forma_pago:$("forma").value,incoterms:$("incoterms").value}});
+    if(r.recuperada){ decir("El envío anterior sí se había autorizado (CAE "+r.recuperada.cae+"). No se emitió otra.","ok"); estado=await api("/api/estado?entorno="+entorno); pintarHistorial(); return; }
+    decir(""); borrador=r;
+    const f=r.factura;
+    $("rtotal").textContent="USD "+f.monto;
+    const filas=[["Cliente",f.cliente.nombre],["País",f.cliente.pais_nombre],["Comprobante",String(f.punto_venta).padStart(5,"0")+"-"+String(f.numero).padStart(8,"0")],
+      ["Fecha",f.fecha.split("-").reverse().join("/")],["Concepto",f.descripcion],["Forma de pago",f.forma_pago],["Cotización",f.cotizacion],["En pesos",Number(r.pesos).toLocaleString("es-AR",{minimumFractionDigits:2})]];
+    $("rdatos").replaceChildren(...filas.flatMap(([k,v])=>[Object.assign(document.createElement("dt"),{textContent:k}),Object.assign(document.createElement("dd"),{textContent:v})]));
+    const hay=r.previas.length>0&&entorno==="prod";
+    $("previas").hidden=!hay; $("repetida").checked=false;
+    $("lprevias").textContent=hay?"Ya hay de este mes: "+r.previas.map(p=>p.split("/").pop()).join(", "):"";
+    $("emitir").textContent=entorno==="prod"?"Emitir factura real":"Emitir de prueba";
+    $("emitir").disabled=hay;
+    $("resumen").hidden=false; $("resumen").scrollIntoView({behavior:"smooth"});
+  }catch(e){decir(e.message,"mal")}
+  finally{$("revisar").disabled=false}
+};
+$("repetida").onchange=()=>$("emitir").disabled=!$("repetida").checked;
+$("cancelar").onclick=ocultarResumen;
+$("emitir").onclick=async()=>{
+  if(!borrador)return; $("emitir").disabled=true; decir("Pidiendo el CAE…");
+  try{
+    const r=await api("/api/emitir",{id:borrador.id,repetida:$("repetida").checked});
+    ocultarResumen(); $("monto").value="";
+    estado=await api("/api/estado?entorno="+entorno); pintarHistorial();
+    decir("Autorizada. CAE "+r.factura.cae+(r.observaciones?"\nObservaciones: "+r.observaciones:"")+"\nAbrila desde la lista de abajo.","ok");
+  }catch(e){ ocultarResumen(); decir(e.message,"mal") }
+};
+$("formulario").addEventListener("invalid",e=>{ if($("editor").contains(e.target)) $("editor").open=true; },true);
+inicio().catch(e=>decir(e.message,"mal"));
+</script>
+</body>
+</html>

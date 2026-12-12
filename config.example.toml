@@ -1,0 +1,33 @@
+# Ejemplo con datos ficticios. Con la app no hace falta: se completa en Ajustes.
+entorno = "homo"
+
+[arca]
+clave = "certs/privada.key"
+cert_homo = "certs/cert_homo.crt"
+cert_prod = "certs/cert_prod.crt"
+punto_venta = 3
+
+[emisor]
+cuit = 20000000001
+razon_social = "NOMBRE APELLIDO"
+domicilio = "Calle 123, Córdoba, Argentina"
+ingresos_brutos = "000000000"
+inicio_actividades = "01/01/2024"
+condicion_iva = "Responsable Monotributo"
+
+[cliente]
+nombre = "Example Client LLC"
+domicilio = "1 Main St, Dover, DE"
+cuit_pais = 55000000000
+id_impositivo = "55000000000"
+pais = 212
+pais_nombre = "ESTADOS UNIDOS"
+
+[factura]
+descripcion = "Servicios Profesionales"
+forma_pago = "Instantanea - Moneda Extranjera"
+incoterms = ""
+cancela_en_moneda_extranjera = ""
+
+[archivos]
+carpeta = "~/Facturas"

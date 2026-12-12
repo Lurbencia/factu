@@ -1,0 +1,13 @@
+.venv/
+certs/
+estado/
+pruebas/
+*.key
+*.crt
+*.csr
+config.toml
+clientes.json
+emitidas*.json
+__pycache__/
+Factu.app/
+.DS_Store
