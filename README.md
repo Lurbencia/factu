@@ -11,9 +11,15 @@ App para **Mac y Windows** que emite **Facturas E** (exportación de servicios, 
 
 Capturas con datos inventados.
 
-| Cargás el importe | Revisás antes de emitir | La primera vez, tus datos |
-|---|---|---|
-| <img src="docs/facturar.png" alt="Pantalla principal de Factu" width="280"> | <img src="docs/revisar.png" alt="Resumen de la factura antes de emitir" width="280"> | <img src="docs/ajustes.png" alt="Configuración inicial" width="280"> |
+| Cargás el importe | Revisás antes de emitir |
+|---|---|
+| <img src="docs/facturar.png" alt="Pantalla principal de Factu" width="280"> | <img src="docs/revisar.png" alt="Resumen de la factura antes de emitir" width="280"> |
+
+<details><summary>La primera vez: la app te guía paso a paso (ver captura)</summary>
+
+<img src="docs/ajustes.png" alt="Configuración inicial" width="480">
+
+</details>
 
 ## ¿Es para vos?
 

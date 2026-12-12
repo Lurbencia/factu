@@ -15,6 +15,7 @@ import tomllib
 import webbrowser
 from decimal import Decimal, InvalidOperation
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 import requests
@@ -55,6 +56,7 @@ class Servicio:
         self.clientes_json = base / "clientes.json"
         self.crear_app = crear_app or (lambda cfg: fe.App(cfg, base))
         self.apps, self.listas, self.borradores = {}, {}, {}
+        self.descargas = Path.home() / "Downloads"
         self.lock = threading.Lock()
 
     def app(self, entorno: str) -> fe.App:
@@ -91,7 +93,13 @@ class Servicio:
     def pedido(self, _datos: dict) -> dict:
         if not self.cfg:
             raise fe.Freno("Primero guardá tus datos.")
-        return {"csr": configuracion.pedido(self.cfg)}
+        csr = configuracion.pedido(self.cfg)
+        destino = self.descargas / "pedido-factu.csr"  # ARCA producción lo pide como archivo
+        try:
+            destino.write_text(csr, encoding="utf-8")
+        except OSError:
+            return {"csr": csr, "archivo": ""}
+        return {"csr": csr, "archivo": str(destino)}
 
     def certificado(self, datos: dict) -> dict:
         if not self.cfg:

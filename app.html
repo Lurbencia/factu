@@ -16,6 +16,9 @@ main{max-width:640px;margin:0 auto;padding:8px 20px 60px}
 section{padding:22px 0;border-bottom:2px dashed var(--linea)}
 section:last-of-type{border-bottom:0}
 label{display:block;font-size:13px;font-weight:700;color:var(--suave);margin:12px 0 5px}
+.ayuda{font-size:13px;opacity:.75;margin:6px 0 0}
+#ajustes li{margin:0 0 6px}
+#ajustes h3{font-size:15px;margin:16px 0 4px}
 textarea{width:100%;padding:10px 12px;border:2px solid var(--linea);border-radius:10px;font:12px ui-monospace,Menlo,monospace;color:var(--tinta)}
 input,select{width:100%;padding:10px 12px;border:2px solid var(--linea);border-radius:10px;background:#fff;color:var(--tinta);font:inherit;font-weight:600}
 input:focus,select:focus{outline:0;border-color:var(--verde);background:var(--verde-claro)}
@@ -59,50 +62,89 @@ td button{padding:4px 10px;font-size:12px}
 <main>
 <div id="ajustes" hidden>
 <section>
+  <h2>Primera vez: conectá Factu con ARCA</h2>
+  <p>Se hace una sola vez. Para que ARCA acepte facturas hechas desde esta app, necesita saber que es tuya. Son tres cosas:</p>
+  <ul class="glosario">
+    <li><b>Clave privada:</b> un archivo secreto que firma tus pedidos. La crea Factu, queda en tu computadora y no se comparte con nadie.</li>
+    <li><b>Pedido de certificado (.csr):</b> la «solicitud» que le llevás a ARCA. No es secreto.</li>
+    <li><b>Certificado (.crt):</b> la respuesta de ARCA. Con él y tu clave, Factu puede facturar a tu nombre.</li>
+  </ul>
+  <p class="ayuda">Tu clave fiscal la usás solo en la página de ARCA. Factu nunca te la pide.</p>
+</section>
+<section>
   <h2>1. Tus datos</h2>
+  <p>Son los que salen impresos en la factura. Lo más fácil: copialos de una factura que ya hayas hecho en ARCA.</p>
   <form id="fdatos">
     <label for="a_razon_social">Nombre o razón social (como figura en ARCA)</label><input id="a_razon_social" required>
     <div class="dos">
-      <div><label for="a_cuit">CUIT</label><input id="a_cuit" inputmode="numeric" required></div>
+      <div><label for="a_cuit">CUIT</label><input id="a_cuit" inputmode="numeric" required><p class="ayuda">11 números, con o sin guiones.</p></div>
       <div><label for="a_condicion_iva">Condición frente al IVA</label><select id="a_condicion_iva"><option>Responsable Monotributo</option><option>IVA Responsable Inscripto</option><option>IVA Exento</option></select></div>
     </div>
     <label for="a_domicilio">Domicilio comercial</label><input id="a_domicilio" required>
     <div class="dos">
-      <div><label for="a_ingresos_brutos">Ingresos Brutos</label><input id="a_ingresos_brutos" required></div>
-      <div><label for="a_inicio_actividades">Inicio de actividades</label><input id="a_inicio_actividades" placeholder="01/01/2024" required></div>
-      <div><label for="a_punto_venta">Punto de venta (exportación, Web Services)</label><input id="a_punto_venta" inputmode="numeric" required></div>
-      <div><label for="a_entorno">Modo al abrir</label><select id="a_entorno"><option value="homo">Prueba</option><option value="prod">Facturas reales</option></select></div>
+      <div><label for="a_ingresos_brutos">Ingresos Brutos</label><input id="a_ingresos_brutos" required><p class="ayuda">Tu número de inscripción, igual que en tus facturas.</p></div>
+      <div><label for="a_inicio_actividades">Inicio de actividades</label><input id="a_inicio_actividades" placeholder="01/01/2024" required><p class="ayuda">La fecha que figura en tus facturas.</p></div>
+      <div><label for="a_punto_venta">Punto de venta</label><input id="a_punto_venta" inputmode="numeric" required><p class="ayuda">Los primeros 5 números de cada factura. Factu necesita uno nuevo, distinto del que usás a mano. Lo creás en el paso 3: poné un número libre, por ejemplo el siguiente al que ya usás.</p></div>
+      <div><label for="a_entorno">Modo al abrir</label><select id="a_entorno"><option value="homo">Prueba</option><option value="prod">Facturas reales</option></select><p class="ayuda">«Prueba» no tiene validez fiscal. Cambialo cuando ya funcione.</p></div>
     </div>
     <label for="a_carpeta">Carpeta donde guardar los PDF</label><input id="a_carpeta" required>
+    <p class="ayuda">Adentro se crea una carpeta por año. <b>~</b> es tu carpeta de usuario.</p>
     <div class="fila"><button class="principal">Guardar datos</button></div>
   </form>
 </section>
 <section>
-  <h2>2. Pedido de certificado</h2>
-  <p>Crea tu clave privada en tu computadora (no sale de ahí) y el pedido que se sube a ARCA.</p>
-  <div class="fila"><button type="button" id="generar">Generar y copiar pedido</button></div>
+  <h2>2. Creá tu clave y el pedido</h2>
+  <p>Este botón crea tu clave privada (si ya existe, la conserva) y el pedido. El pedido queda copiado, para pegarlo, y guardado en Descargas como <b>pedido-factu.csr</b>, para subirlo.</p>
+  <div class="fila"><button type="button" id="generar">Crear pedido</button></div>
   <textarea id="csr" rows="5" readonly hidden></textarea>
 </section>
 <section>
-  <h2>3. En arca.gob.ar, con tu clave fiscal</h2>
-  <details><summary>Para probar (homologación)</summary><ol>
-    <li>Administrador de Relaciones → Adherir servicio → ARCA → Servicios interactivos → <b>WSASS</b>. Cerrá sesión y volvé a entrar.</li>
-    <li>WSASS → Nuevo certificado → nombre <b>facturae</b> → pegá el pedido → Crear DN y obtener certificado.</li>
-    <li>WSASS → Crear autorización a servicio → <b>facturae</b>, tu CUIT, servicio <b>wsfex</b>.</li>
-  </ol></details>
-  <details><summary>Para facturar de verdad (producción)</summary><ol>
-    <li>Administración de Certificados Digitales → Agregar alias <b>facturae</b> → subí el pedido → Ver → descargá el certificado.</li>
-    <li>Administrador de Relaciones → Nueva relación → ARCA → WebServices → <b>Factura electrónica de exportación</b> → Computador Fiscal <b>facturae</b>.</li>
-    <li>Puntos de venta y domicilios → A/B/M → uno de <b>Comprobantes de Exportación - Web Services</b>.</li>
-  </ol></details>
+  <h2>3. Autorizá a Factu en ARCA</h2>
+  <p>Entrá a <b>arca.gob.ar</b> con tu CUIT y clave fiscal. Si un servicio no aparece, se agrega desde <b>Administrador de Relaciones de Clave Fiscal → Adherir servicio → ARCA → Servicios interactivos</b>; después cerrá sesión y volvé a entrar. Los nombres de los botones pueden variar un poco.</p>
+  <details open><summary>Para facturar de verdad (producción)</summary>
+    <h3>A. Conseguí el certificado</h3>
+    <ol>
+      <li>Abrí <b>Administración de Certificados Digitales</b> y elegí tu CUIT.</li>
+      <li>Tocá <b>Agregar alias</b>. En alias escribí <b>facturae</b> (es solo un nombre).</li>
+      <li>En archivo, elegí <b>pedido-factu.csr</b> de Descargas y confirmá.</li>
+      <li>En la lista, tocá <b>Ver</b> al lado de facturae y descargá el certificado (un archivo .crt).</li>
+    </ol>
+    <h3>B. Dale permiso para facturar exportaciones</h3>
+    <p class="ayuda">El certificado dice quién sos; esto le permite usarlo para Facturas E.</p>
+    <ol>
+      <li>Abrí <b>Administrador de Relaciones de Clave Fiscal → Nueva relación</b>.</li>
+      <li>En Servicio: <b>Buscar → ARCA → WebServices → Facturación Electrónica de Exportación</b>. Tiene que decir «exportación».</li>
+      <li>En Representante: <b>Buscar → Computador Fiscal → facturae</b>. No tiene que quedar tu nombre.</li>
+      <li>Tocá <b>Confirmar</b>.</li>
+    </ol>
+    <h3>C. Creá el punto de venta</h3>
+    <p class="ayuda">Es la numeración propia de las facturas hechas con Factu.</p>
+    <ol>
+      <li>Abrí <b>Administración de puntos de venta y domicilios</b> y elegí tu nombre.</li>
+      <li><b>A/B/M de puntos de venta → Agregar</b>.</li>
+      <li>Número: el que pusiste en el paso 1. Sistema: <b>Comprobantes de Exportación - Web Services</b>. Domicilio: el de tu actividad.</li>
+    </ol>
+  </details>
+  <details><summary>Para probar antes sin validez (homologación, opcional)</summary>
+    <p class="ayuda">Es el «ARCA de práctica»: tiene su propio certificado y nada de lo que emitas vale.</p>
+    <ol>
+      <li>Agregá el servicio <b>WSASS - Autogestión Certificados Homologación</b> (con el camino de arriba), cerrá sesión y volvé a entrar.</li>
+      <li>En WSASS, <b>Nuevo certificado</b>: nombre <b>facturae</b>, pegá el pedido y tocá <b>Crear DN y obtener certificado</b>.</li>
+      <li>Copiá el certificado que aparece, desde <b>BEGIN</b> hasta <b>END</b> inclusive.</li>
+      <li>En WSASS, <b>Crear autorización a servicio</b>: DN <b>facturae</b>, tu CUIT, servicio <b>wsfex</b>.</li>
+    </ol>
+  </details>
 </section>
 <section>
-  <h2>4. Pegá tus certificados</h2>
+  <h2>4. Cargá el certificado en Factu</h2>
   <label for="c_entorno">Cuál es</label>
-  <select id="c_entorno"><option value="homo">De prueba (WSASS)</option><option value="prod">De producción</option></select>
-  <label for="c_pem">Certificado</label>
+  <select id="c_entorno"><option value="prod">De producción (facturas reales)</option><option value="homo">De prueba (WSASS)</option></select>
+  <label for="c_archivo">Elegí el archivo .crt que descargaste…</label>
+  <input id="c_archivo" type="file" accept=".crt,.pem,.cer">
+  <label for="c_pem">…o pegá el texto del certificado</label>
   <textarea id="c_pem" rows="5" placeholder="-----BEGIN CERTIFICATE-----"></textarea>
   <div class="fila"><button type="button" id="guardarCert">Guardar certificado</button><button type="button" id="verificar">Verificar con ARCA</button></div>
+  <p class="ayuda">«Verificar» revisa certificado, permisos y punto de venta. No emite nada. Si algo sale MAL, volvé al paso que corresponda.</p>
   <p id="archivos"></p>
   <div class="fila"><button type="button" class="principal" id="listo">Listo, ir a facturar</button></div>
 </section>
@@ -236,8 +278,9 @@ $("fdatos").onsubmit=conAviso(async()=>{
 $("generar").onclick=conAviso(async()=>{
   const r=await api("/api/pedido",{}); $("csr").value=r.csr; $("csr").hidden=false; $("csr").select();
   const copiado=document.execCommand("copy"); pintarAjustes(await api("/api/ajustes"));
-  decir(copiado?"Pedido copiado. Pegalo en ARCA.":"Copiá el texto del recuadro (Ctrl+C, o Cmd+C en Mac) y pegalo en ARCA.","ok");
+  decir((copiado?"Pedido copiado":"Pedido creado (copialo del recuadro)")+(r.archivo?" y guardado en "+r.archivo:"")+".","ok");
 });
+$("c_archivo").onchange=conAviso(async()=>{ const f=$("c_archivo").files[0]; if(f) $("c_pem").value=await f.text(); });
 $("guardarCert").onclick=conAviso(async()=>{
   pintarAjustes(await api("/api/certificado",{entorno:$("c_entorno").value,pem:$("c_pem").value})); $("c_pem").value=""; decir("Certificado guardado.","ok");
 });

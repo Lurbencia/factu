@@ -97,6 +97,14 @@ final class Delegado: NSObject, NSApplicationDelegate, WKUIDelegate {
         completionHandler(a.runModal() == .alertFirstButtonReturn)
     }
 
+    // Sin esto, los selectores de archivo de la página no abren nada.
+    func webView(_ w: WKWebView, runOpenPanelWith p: WKOpenPanelParameters,
+                 initiatedByFrame f: WKFrameInfo, completionHandler: @escaping ([URL]?) -> Void) {
+        let panel = NSOpenPanel()
+        panel.allowsMultipleSelection = false
+        completionHandler(panel.runModal() == .OK ? panel.urls : nil)
+    }
+
     // Sin menú Edición no funcionan copiar ni pegar en los campos.
     func armarMenu() {
         let barra = NSMenu()

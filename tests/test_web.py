@@ -81,7 +81,10 @@ class Alta(unittest.TestCase):
             self.s.estado("homo")
         self.assertTrue(self.s.guardar_ajustes(self.datos)["configurado"])
         self.assertEqual(app_web.Servicio(self.dir).cfg["emisor"]["razon_social"], 'Ana "Nita" / Pérez')
-        self.assertIn("BEGIN CERTIFICATE REQUEST", self.s.pedido({})["csr"])
+        self.s.descargas = self.dir
+        r = self.s.pedido({})
+        self.assertIn("BEGIN CERTIFICATE REQUEST", r["csr"])
+        self.assertEqual(Path(r["archivo"]).read_text(encoding="utf-8"), r["csr"])
         clave = self.dir / "certs/privada.key"
         original = clave.read_bytes()
         self.s.pedido({})
