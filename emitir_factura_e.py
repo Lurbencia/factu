@@ -267,11 +267,12 @@ class App:
             chequeo(f"Punto de venta {self.pv}",
                     any(p.get("Pve_Nro") == str(self.pv) and p.get("Pve_Bloqueado", "N") != "S" for p in puntos),
                     f"(ARCA informa: {[p.get('Pve_Nro') for p in puntos]})")
-        cli = self.cfg["cliente"]
-        paises = {p.get("DST_Codigo"): p.get("DST_Ds") for p in self.ws.lista("FEXGetPARAM_DST_pais")}
-        chequeo("País de destino", str(cli["pais"]) in paises, f"{cli['pais']} = {paises.get(str(cli['pais']))}")
-        cuits = {p.get("DST_CUIT"): p.get("DST_Ds") for p in self.ws.lista("FEXGetPARAM_DST_CUIT")}
-        chequeo("CUIT país", str(cli["cuit_pais"]) in cuits, f"{cuits.get(str(cli['cuit_pais']))}")
+        cli = self.cfg.get("cliente")
+        if cli:  # desde la app no hay cliente en config.toml: se elige al facturar
+            paises = {p.get("DST_Codigo"): p.get("DST_Ds") for p in self.ws.lista("FEXGetPARAM_DST_pais")}
+            chequeo("País de destino", str(cli["pais"]) in paises, f"{cli['pais']} = {paises.get(str(cli['pais']))}")
+            cuits = {p.get("DST_CUIT"): p.get("DST_Ds") for p in self.ws.lista("FEXGetPARAM_DST_CUIT")}
+            chequeo("CUIT país", str(cli["cuit_pais"]) in cuits, f"{cuits.get(str(cli['cuit_pais']))}")
         ctz, fch = self.ws.cotizacion("DOL")
         chequeo("Cotización", True, f"{ctz} (del {fch})")
         chequeo("Último comprobante", True, f"{self.ws.ultimo_comprobante(self.pv)}")

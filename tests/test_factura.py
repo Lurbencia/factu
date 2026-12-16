@@ -92,6 +92,13 @@ class Base(unittest.TestCase):
 
 
 class Pruebas(Base):
+    def test_verificar_sin_cliente_en_la_configuracion(self):
+        app = self.app()
+        del app.cfg["cliente"]  # así queda una instalación nueva desde la app
+        app.ws.dummy = lambda: {"AppServer": "OK"}
+        app.ws.lista = lambda metodo: [{"Pve_Nro": str(app.pv), "Pve_Bloqueado": "N"}]
+        self.assertTrue(app.verificar())
+
     @unittest.skipUnless(shutil.which("openssl"), "sin openssl para verificar")
     def test_la_firma_lleva_el_texto_y_openssl_la_acepta(self):
         (self.dir / "f.der").write_bytes(base64.b64decode(arca.firmar_cms("<tra>ñ</tra>", self.crt, self.key)))
