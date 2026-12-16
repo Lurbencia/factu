@@ -73,7 +73,11 @@ de este repo y tocá **Más información → Ejecutar de todas formas**. Para ce
 
 ## La primera vez
 
-La app te pide tus datos y te guía con el certificado de ARCA. No necesitás tener `openssl`.
+La app te guía paso a paso. No necesitás tener `openssl`.
+
+- **Tus datos:** podés autocompletarlos eligiendo el PDF de una factura que ya hayas hecho en ARCA. Se lee en tu computadora y no se guarda.
+- **Certificado:** lo sacás en ARCA con tu clave fiscal (eso no se puede evitar). Cuando lo descargás, Factu lo encuentra solo en Descargas.
+- **Punto de venta:** Factu le pregunta a ARCA cuáles tenés y lo elegís de una lista.
 
 ## Tus datos
 

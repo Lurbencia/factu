@@ -21,6 +21,11 @@ label{display:block;font-size:13px;font-weight:700;color:var(--suave);margin:12p
 #ajustes h3{font-size:15px;margin:16px 0 4px}
 textarea{width:100%;padding:10px 12px;border:2px solid var(--linea);border-radius:10px;font:12px ui-monospace,Menlo,monospace;color:var(--tinta)}
 #buscar_pais{margin-bottom:6px}
+.eleccion{display:flex;gap:12px;flex-wrap:wrap;margin:14px 0 4px}
+.auto{background:var(--verde-claro);border-color:var(--verde)}
+.aviso-auto{font-weight:700;border-left:4px solid var(--verde);padding:6px 10px;margin:10px 0 0}
+.aviso-auto.mal{border-color:var(--rojo)}
+.hallado{border:2px solid var(--verde);background:var(--verde-claro);border-radius:12px;padding:12px 14px;margin-top:12px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 input,select{width:100%;padding:10px 12px;border:2px solid var(--linea);border-radius:10px;background:#fff;color:var(--tinta);font:inherit;font-weight:600}
 input:focus,select:focus{outline:0;border-color:var(--verde);background:var(--verde-claro)}
 input[type=checkbox]{width:18px;height:18px;margin:0 8px 0 0;accent-color:var(--tinta);vertical-align:-4px}
@@ -74,7 +79,15 @@ td button{padding:4px 10px;font-size:12px}
 </section>
 <section>
   <h2>1. Tus datos</h2>
-  <p>Son los que salen impresos en la factura. Lo más fácil: copialos de una factura que ya hayas hecho en ARCA.</p>
+  <p>Son los que salen impresos en la factura. ¿Cómo querés cargarlos?</p>
+  <div class="eleccion">
+    <button type="button" class="principal" id="autoFactura">📄 Autocompletar con una factura anterior</button>
+    <button type="button" id="aMano">✍️ Completar a mano</button>
+  </div>
+  <p class="ayuda">Autocompletar: elegí el PDF de cualquier factura que ya hayas hecho en ARCA y Factu rellena los campos de abajo.
+    El archivo se lee en tu computadora: no se guarda ni se sube a ningún lado. Después revisalos.</p>
+  <input type="file" id="pdfFactura" accept="application/pdf,.pdf" hidden>
+  <p id="autoAviso" class="aviso-auto" role="status" hidden></p>
   <form id="fdatos">
     <label for="a_razon_social">Nombre o razón social (como figura en ARCA)</label><input id="a_razon_social" required>
     <div class="dos">
@@ -85,7 +98,6 @@ td button{padding:4px 10px;font-size:12px}
     <div class="dos">
       <div><label for="a_ingresos_brutos">Ingresos Brutos</label><input id="a_ingresos_brutos" required><p class="ayuda">Tu número de inscripción, igual que en tus facturas.</p></div>
       <div><label for="a_inicio_actividades">Inicio de actividades</label><input id="a_inicio_actividades" placeholder="01/01/2024" required><p class="ayuda">La fecha que figura en tus facturas.</p></div>
-      <div><label for="a_punto_venta">Punto de venta</label><input id="a_punto_venta" inputmode="numeric" required><p class="ayuda">Los primeros 5 números de cada factura. Factu necesita uno nuevo, distinto del que usás a mano. Lo creás en el paso 3: poné un número libre, por ejemplo el siguiente al que ya usás.</p></div>
       <div><label for="a_entorno">Modo al abrir</label><select id="a_entorno"><option value="homo">Prueba</option><option value="prod">Facturas reales</option></select><p class="ayuda">«Prueba» no tiene validez fiscal. Cambialo cuando ya funcione.</p></div>
     </div>
     <label for="a_carpeta">Carpeta donde guardar los PDF</label><input id="a_carpeta" required>
@@ -123,7 +135,7 @@ td button{padding:4px 10px;font-size:12px}
     <ol>
       <li>Abrí <b>Administración de puntos de venta y domicilios</b> y elegí tu nombre.</li>
       <li><b>A/B/M de puntos de venta → Agregar</b>.</li>
-      <li>Número: el que pusiste en el paso 1. Sistema: <b>Comprobantes de Exportación - Web Services</b>. Domicilio: el de tu actividad.</li>
+      <li>Número: uno libre, distinto del que usás a mano (por ejemplo, el siguiente). Sistema: <b>Comprobantes de Exportación - Web Services</b>. Domicilio: el de tu actividad.</li>
     </ol>
   </details>
   <details><summary>Para probar antes sin validez (homologación, opcional)</summary>
@@ -138,15 +150,35 @@ td button{padding:4px 10px;font-size:12px}
 </section>
 <section>
   <h2>4. Cargá el certificado en Factu</h2>
-  <label for="c_entorno">Cuál es</label>
-  <select id="c_entorno"><option value="prod">De producción (facturas reales)</option><option value="homo">De prueba (WSASS)</option></select>
-  <label for="c_archivo">Elegí el archivo .crt que descargaste…</label>
-  <input id="c_archivo" type="file" accept=".crt,.pem,.cer">
-  <label for="c_pem">…o pegá el texto del certificado</label>
-  <textarea id="c_pem" rows="5" placeholder="-----BEGIN CERTIFICATE-----"></textarea>
-  <div class="fila"><button type="button" id="guardarCert">Guardar certificado</button><button type="button" id="verificar">Verificar con ARCA</button></div>
-  <p class="ayuda">«Verificar» revisa certificado, permisos y punto de venta. No emite nada. Si algo sale MAL, volvé al paso que corresponda.</p>
+  <p>Cuando lo descargues de ARCA, Factu lo busca solo en tu carpeta Descargas y comprueba que sea el tuyo.</p>
+  <div id="hallados"></div>
+  <div class="fila"><button type="button" id="buscarCert">Buscar en Descargas</button></div>
+  <details id="certAMano"><summary>Cargarlo a mano (o pegar el de prueba de WSASS)</summary>
+    <label for="c_entorno">Cuál es</label>
+    <select id="c_entorno"><option value="prod">De producción (facturas reales)</option><option value="homo">De prueba (WSASS)</option></select>
+    <label for="c_archivo">Elegí el archivo .crt…</label>
+    <input id="c_archivo" type="file" accept=".crt,.pem,.cer">
+    <label for="c_pem">…o pegá el texto del certificado</label>
+    <textarea id="c_pem" rows="5" placeholder="-----BEGIN CERTIFICATE-----"></textarea>
+    <div class="fila"><button type="button" id="guardarCert">Guardar certificado</button></div>
+  </details>
   <p id="archivos"></p>
+</section>
+<section>
+  <h2>5. Elegí el punto de venta</h2>
+  <p>Es la numeración de las facturas que hagas con Factu (los primeros 5 números). Tiene que ser uno de tipo
+    <b>Comprobantes de Exportación - Web Services</b>, distinto del que usás para facturar a mano.</p>
+  <p class="ayuda" id="pvUsado" hidden></p>
+  <div class="fila"><button type="button" id="traerPuntos">Traer mis puntos de venta de ARCA</button></div>
+  <div id="eleccionPunto" hidden>
+    <label for="p_lista">Tus puntos de venta de exportación</label>
+    <select id="p_lista"></select>
+  </div>
+  <label for="p_numero">Número</label>
+  <input id="p_numero" inputmode="numeric" placeholder="Por ejemplo, 3">
+  <p class="ayuda">Si ARCA no te muestra ninguno, crealo (paso 3, parte C) o escribí el número.</p>
+  <div class="fila"><button type="button" id="guardarPunto">Guardar punto de venta</button><button type="button" id="verificar">Verificar con ARCA</button></div>
+  <p class="ayuda">«Verificar» revisa certificado, permisos y punto de venta. No emite nada. Si algo sale MAL, volvé al paso que corresponda.</p>
   <div class="fila"><button type="button" class="principal" id="listo">Listo, ir a facturar</button></div>
 </section>
 </div>
@@ -274,36 +306,85 @@ function pintarHistorial(){
 }
 function ocultarResumen(){ borrador=null; $("resumen").hidden=true; }
 
-const CAMPOS=["razon_social","cuit","condicion_iva","domicilio","ingresos_brutos","inicio_actividades","punto_venta","entorno","carpeta"];
+const CAMPOS=["razon_social","cuit","condicion_iva","domicilio","ingresos_brutos","inicio_actividades","entorno","carpeta"];
 let ajustes;
 function pintarAjustes(a){
   ajustes=a;
   for(const c of CAMPOS) $("a_"+c).value=c==="cuit"?(a.cuit||""):a[c];
   const si=k=>a.archivos[k]?"✓":"falta";
   $("archivos").textContent="Clave: "+si("clave")+" · Certificado de prueba: "+si("cert_homo")+" · de producción: "+si("cert_prod");
+  if(a.punto_venta) $("p_numero").value=a.punto_venta;
+}
+const entornoCert=()=>ajustes?.archivos.cert_prod?"prod":"homo";
+async function buscarCertificados(avisar){
+  const r=await api("/api/buscar_certificado");
+  const nuevos=r.hallados.filter(h=>h.nuevo);
+  $("hallados").replaceChildren(...nuevos.map(h=>{
+    const d=document.createElement("div"); d.className="hallado";
+    const t=document.createElement("span");
+    t.textContent="Encontré tu certificado "+(h.entorno==="prod"?"de producción":"de prueba")+" en Descargas: "+h.nombre;
+    const b=document.createElement("button"); b.type="button"; b.className="principal"; b.textContent="Usar este";
+    b.onclick=conAviso(async()=>{ pintarAjustes(await api("/api/usar_certificado",{archivo:h.archivo})); decir("Certificado guardado. Ahora elegí el punto de venta.","ok"); await buscarCertificados(false); });
+    d.append(t,b); return d;
+  }));
+  if(avisar&&!nuevos.length) decir(r.hallados.length?"Los certificados de Descargas ya están cargados.":"No encontré ningún certificado tuyo en Descargas. Si lo guardaste en otro lado, cargalo a mano.");
 }
 function verAjustes(si){
   ocultarResumen(); decir("");
   $("ajustes").hidden=!si; $("formulario").hidden=si; $("lista").hidden=si;
 }
 const conAviso=f=>async ev=>{ ev.preventDefault(); try{ await f() }catch(e){ decir(e.message,"mal") } };
-$("abrirAjustes").onclick=conAviso(async()=>{ pintarAjustes(await api("/api/ajustes")); verAjustes(true); });
+$("abrirAjustes").onclick=conAviso(async()=>{ pintarAjustes(await api("/api/ajustes")); verAjustes(true); await buscarCertificados(false); });
 $("fdatos").onsubmit=conAviso(async()=>{
   pintarAjustes(await api("/api/ajustes",Object.fromEntries(CAMPOS.map(c=>[c,$("a_"+c).value])))); decir("Datos guardados.","ok");
 });
+$("autoFactura").onclick=()=>$("pdfFactura").click();
+$("aMano").onclick=()=>$("a_razon_social").focus();
+let pvUsado;
+const avisoAuto=(t,mal)=>{ $("autoAviso").hidden=false; $("autoAviso").textContent=t; $("autoAviso").className="aviso-auto"+(mal?" mal":""); };
+$("pdfFactura").onchange=async()=>{ try{
+  const f=$("pdfFactura").files[0]; $("pdfFactura").value=""; if(!f) return;
+  const b=new Uint8Array(await f.arrayBuffer()); let bin=""; for(let i=0;i<b.length;i+=32768) bin+=String.fromCharCode(...b.subarray(i,i+32768));
+  avisoAuto("Leyendo la factura…");
+  const d=await api("/api/leer_factura",{pdf:btoa(bin)});
+  const puestos=[];
+  for(const c of CAMPOS) if(d[c]){
+    const el=$("a_"+c);
+    if(el.tagName==="SELECT"&&![...el.options].some(o=>o.value===d[c])) continue;
+    el.value=d[c]; el.classList.add("auto"); puestos.push(c);
+  }
+  pvUsado=d.punto_venta_usado;
+  if(pvUsado){ $("pvUsado").hidden=false; $("pvUsado").textContent="Tu factura usa el punto de venta "+pvUsado+": ese es el de facturar a mano. Para Factu elegí otro."; }
+  const faltan=["razon_social","cuit","condicion_iva","domicilio","ingresos_brutos","inicio_actividades"].filter(c=>!puestos.includes(c));
+  avisoAuto("Listo: completé "+puestos.length+" datos, marcados en verde. Revisalos"+(faltan.length?", completá los que faltan":"")+" y tocá «Guardar datos».");
+} catch(e){ avisoAuto(e.message,true); } };
+document.querySelectorAll("#fdatos input,#fdatos select").forEach(el=>el.addEventListener("input",()=>el.classList.remove("auto")));
+$("buscarCert").onclick=conAviso(()=>buscarCertificados(true));
+$("traerPuntos").onclick=conAviso(async()=>{
+  decir("Consultando a ARCA…");
+  const r=await api("/api/puntos?entorno="+entornoCert());
+  const l=r.puntos.filter(p=>p.numero!==pvUsado);
+  $("eleccionPunto").hidden=!l.length;
+  opciones($("p_lista"),l,p=>p.numero,p=>"Punto de venta "+p.numero);
+  if(l.length){ $("p_lista").value=String(l.some(p=>p.numero===r.actual)?r.actual:l[0].numero); $("p_numero").value=$("p_lista").value; decir(l.length===1?"Encontré uno. Tocá «Guardar punto de venta».":"Elegí uno y tocá «Guardar punto de venta».","ok"); }
+  else decir(entornoCert()==="homo"?"En modo prueba ARCA no lista puntos de venta: escribí el número que vas a usar.":"ARCA no te muestra ninguno de exportación por web service. Crealo (paso 3, parte C) y volvé a tocar el botón.","mal");
+});
+$("p_lista").onchange=()=>$("p_numero").value=$("p_lista").value;
+$("guardarPunto").onclick=conAviso(async()=>{ pintarAjustes(await api("/api/punto",{punto_venta:$("p_numero").value})); decir("Punto de venta guardado.","ok"); });
 $("generar").onclick=conAviso(async()=>{
   const r=await api("/api/pedido",{}); $("csr").value=r.csr; $("csr").hidden=false; $("csr").select();
   const copiado=document.execCommand("copy"); pintarAjustes(await api("/api/ajustes"));
-  decir((copiado?"Pedido copiado":"Pedido creado (copialo del recuadro)")+(r.archivo?" y guardado en "+r.archivo:"")+".","ok");
+  decir((copiado?"Pedido copiado":"Pedido creado (copialo del recuadro)")+(r.archivo?" y guardado en "+r.archivo:"")+". Seguí con el paso 3.","ok");
 });
 $("c_archivo").onchange=conAviso(async()=>{ const f=$("c_archivo").files[0]; if(f) $("c_pem").value=await f.text(); });
 $("guardarCert").onclick=conAviso(async()=>{
-  pintarAjustes(await api("/api/certificado",{entorno:$("c_entorno").value,pem:$("c_pem").value})); $("c_pem").value=""; decir("Certificado guardado.","ok");
+  pintarAjustes(await api("/api/certificado",{entorno:$("c_entorno").value,pem:$("c_pem").value})); $("c_pem").value=""; decir("Certificado guardado. Ahora elegí el punto de venta.","ok");
 });
 $("verificar").onclick=conAviso(async()=>{
-  decir("Consultando a ARCA…"); const r=await api("/api/verificar",{entorno:$("c_entorno").value}); decir(r.detalle,r.bien?"ok":"mal");
+  decir("Consultando a ARCA…"); const r=await api("/api/verificar",{entorno:entornoCert()}); decir(r.detalle,r.bien?"ok":"mal");
 });
 $("listo").onclick=conAviso(async()=>{ verAjustes(false); await cargar(); });
+window.addEventListener("focus",()=>{ if(!$("ajustes").hidden&&ajustes?.archivos.clave) buscarCertificados(false).catch(()=>{}); });
 async function inicio(){
   const a=await api("/api/ajustes");
   if(!a.configurado){ pintarAjustes(a); verAjustes(true); $("modo").hidden=$("interruptor").hidden=true; return; }

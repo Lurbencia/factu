@@ -158,6 +158,8 @@ class App:
         cli = cliente or self.cfg.get("cliente")
         if not cli:
             raise Freno("Falta el cliente: cargalo desde la app o en [cliente] de config.toml.")
+        if not self.pv:
+            raise Freno("Falta elegir el punto de venta: hacelo en Ajustes.")
         fac = self.cfg["factura"] | (factura or {})
         ctz, ctz_fecha = self.cotizacion(fecha)
         numero = self.ws.ultimo_comprobante(self.pv) + 1

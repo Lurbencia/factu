@@ -41,6 +41,21 @@ def corresponde(pem: str, ruta_clave: Path) -> bool:
     return publica.public_numbers() == _clave(ruta_clave).public_key().public_numbers()
 
 
+def a_pem(contenido: bytes) -> str:
+    """Certificado en texto (PEM), venga como texto o binario (DER). ValueError si no es uno."""
+    try:
+        cert = x509.load_pem_x509_certificate(contenido.strip())
+    except ValueError:
+        cert = x509.load_der_x509_certificate(contenido)
+    return cert.public_bytes(serialization.Encoding.PEM).decode()
+
+
+def entorno_de(pem: str) -> str:
+    """ARCA firma los de prueba como «Computadores Test» y los reales como «Computadores»."""
+    emisor = x509.load_pem_x509_certificate(pem.encode()).issuer.rfc4514_string()
+    return "homo" if "Test" in emisor else "prod"
+
+
 def firmar(texto: str, ruta_cert: Path, ruta_clave: Path) -> bytes:
     """CMS en DER con el contenido adentro, que es lo que pide WSAA."""
     cert = x509.load_pem_x509_certificate(Path(ruta_cert).read_bytes())

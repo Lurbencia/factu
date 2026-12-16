@@ -7,7 +7,7 @@ set "FACTU_DATOS=%LOCALAPPDATA%\Factu"
 set "PY=%FACTU_DATOS%\venv\Scripts\python.exe"
 cd /d "%~dp0"
 
-"%PY%" -c "import requests, reportlab, cryptography" >nul 2>&1 && goto abrir
+"%PY%" -c "import requests, reportlab, cryptography, pypdf" >nul 2>&1 && goto abrir
 set "BASE=py -3"
 %BASE% -c "import tomllib" >nul 2>&1 || set "BASE=python"
 %BASE% -c "import tomllib" >nul 2>&1 || goto sinpython

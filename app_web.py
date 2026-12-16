@@ -20,7 +20,10 @@ from urllib.parse import parse_qs, urlsplit
 
 import requests
 
+import base64
+
 import configuracion
+import leer_factura
 import emitir_factura_e as fe
 from arca import ArcaError
 
@@ -107,6 +110,47 @@ class Servicio:
         configuracion.guardar_certificado(self.cfg, datos.get("entorno"), str(datos.get("pem", "")))
         self.apps = {}
         (self.base / "estado" / f"ta-{datos['entorno']}.json").unlink(missing_ok=True)
+        return self.ajustes()
+
+    def leer_factura(self, datos: dict) -> dict:
+        """Autocompleta tus datos desde una factura anterior. El PDF no se guarda."""
+        try:
+            pdf = base64.b64decode(str(datos.get("pdf", "")), validate=True)
+            encontrados = leer_factura.leer(pdf)
+        except ValueError:
+            raise fe.Freno("No pude leer ese archivo. Tiene que ser el PDF de una factura hecha en ARCA.")
+        if not encontrados.keys() - {"punto_venta_usado"}:
+            raise fe.Freno("No encontré tus datos en ese PDF. ¿Es una factura hecha en ARCA? Si no, completalos a mano.")
+        return encontrados
+
+    def buscar_certificado(self, _entorno: str = "") -> dict:
+        if not self.cfg:
+            return {"hallados": []}
+        hallados = configuracion.buscar_certificados(self.cfg, self.descargas)
+        actuales = configuracion.estado_archivos(self.cfg)
+        self.hallados = {h["archivo"]: h for h in hallados}
+        return {"hallados": [{"archivo": h["archivo"], "nombre": h["nombre"], "entorno": h["entorno"],
+                              "nuevo": not actuales[f"cert_{h['entorno']}"]} for h in hallados]}
+
+    def usar_certificado(self, datos: dict) -> dict:
+        h = getattr(self, "hallados", {}).get(datos.get("archivo"))
+        if not h:  # solo uno de los que se acaban de encontrar, nunca cualquier archivo
+            raise fe.Freno("Volvé a buscar el certificado.")
+        return self.certificado({"entorno": h["entorno"], "pem": h["pem"]})
+
+    def puntos(self, entorno: str) -> dict:
+        if not self.cfg:
+            raise fe.Freno("Primero guardá tus datos.")
+        lista = self.app(entorno).ws.lista("FEXGetPARAM_PtoVenta")
+        activos = [{"numero": int(p["Pve_Nro"])} for p in lista
+                   if p.get("Pve_Nro", "").isdigit() and p.get("Pve_Bloqueado", "N") != "S" and not p.get("Pve_FchBaja")]
+        return {"puntos": activos, "actual": self.cfg["arca"]["punto_venta"]}
+
+    def elegir_punto(self, datos: dict) -> dict:
+        if not self.cfg:
+            raise fe.Freno("Primero guardá tus datos.")
+        self.cfg = configuracion.guardar_punto(self.base, self.cfg, datos.get("punto_venta", ""))
+        self.apps, self.borradores = {}, {}
         return self.ajustes()
 
     def verificar(self, datos: dict) -> dict:
@@ -248,6 +292,10 @@ def crear_servidor(servicio: Servicio, token: str, puerto: int = 0) -> Threading
                 return self.api(servicio.ajustes, entorno)
             if url.path == "/api/estado":
                 return self.api(servicio.estado, entorno)
+            if url.path == "/api/buscar_certificado":
+                return self.api(servicio.buscar_certificado, entorno)
+            if url.path == "/api/puntos":
+                return self.api(servicio.puntos, entorno)
             if url.path == "/api/paises":
                 return self.api(servicio.paises, entorno)
             self.responder(404, b"{}")
@@ -257,9 +305,10 @@ def crear_servidor(servicio: Servicio, token: str, puerto: int = 0) -> Threading
                      "/api/clientes": servicio.guardar_cliente, "/api/clientes/borrar": servicio.borrar_cliente,
                      "/api/abrir": servicio.abrir, "/api/ajustes": servicio.guardar_ajustes,
                      "/api/pedido": servicio.pedido, "/api/certificado": servicio.certificado,
-                     "/api/verificar": servicio.verificar}
+                     "/api/verificar": servicio.verificar, "/api/leer_factura": servicio.leer_factura,
+                     "/api/usar_certificado": servicio.usar_certificado, "/api/punto": servicio.elegir_punto}
             largo = int(self.headers.get("Content-Length") or 0)
-            if not self.permitido() or self.path not in rutas or largo > 100_000:
+            if not self.permitido() or self.path not in rutas or largo > (8_000_000 if self.path == "/api/leer_factura" else 100_000):
                 return self.responder(403, b"{}")
             try:
                 datos = json.loads(self.rfile.read(largo) or b"{}")

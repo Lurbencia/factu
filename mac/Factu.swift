@@ -52,7 +52,7 @@ final class Delegado: NSObject, NSApplicationDelegate, WKUIDelegate {
         try? fm.createDirectory(at: datos, withIntermediateDirectories: true)
         let venv = datos.appendingPathComponent("venv")
         let python = venv.appendingPathComponent("bin/python").path
-        if correr(python, ["-c", "import requests, reportlab, cryptography"]) != 0 {
+        if correr(python, ["-c", "import requests, reportlab, cryptography, pypdf"]) != 0 {
             aviso("Instalando lo necesario (solo la primera vez, un minuto)…")
             let candidatos = ["/opt/homebrew/bin/python3", "/usr/local/bin/python3",
                               "/Library/Frameworks/Python.framework/Versions/Current/bin/python3", "/usr/bin/python3"]

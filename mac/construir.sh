@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 APP=Factu.app
-if ! .venv/bin/python -c "import requests, reportlab, cryptography" 2>/dev/null; then
+if ! .venv/bin/python -c "import requests, reportlab, cryptography, pypdf" 2>/dev/null; then
   python3 -c "import tomllib" || { echo "Hace falta Python 3.11 o más nuevo."; exit 1; }
   python3 -m venv --clear .venv && .venv/bin/pip install -q -r requirements.txt
 fi
@@ -11,7 +11,7 @@ TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp emitir_factura_e.py arca.py firmas.py pdf.py app_web.py configuracion.py app.html requirements.txt "$APP/Contents/Resources/"
+cp emitir_factura_e.py arca.py firmas.py pdf.py app_web.py configuracion.py leer_factura.py app.html requirements.txt "$APP/Contents/Resources/"
 .venv/bin/python mac/icono.py "$TMP/1024.png"
 mkdir "$TMP/Factu.iconset"
 for t in 16 32 128 256 512; do
