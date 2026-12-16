@@ -35,7 +35,7 @@ o con plan gratuito que no requieren certificado. Si preferís no configurar nad
 
 ## ¿Y mis datos?
 
-- **Nada llega al autor de Factu:** no hay servidor propio, registro ni estadísticas. La app le habla a ARCA.
+- **Nada llega al autor de Factu:** no hay servidor propio, registro ni estadísticas. La app le habla a ARCA, y a GitHub solo para ver si hay una versión nueva.
 - **Tu clave privada se genera en tu computadora** y no sale de ahí.
 - **No te pide la clave fiscal.** Nadie tiene que pedírtela para usar Factu: si alguien lo hace, desconfiá.
 - **Podés revisarlo:** todo el código está en este repositorio.
@@ -79,6 +79,12 @@ La app te guía paso a paso. No necesitás tener `openssl`.
 - **Certificado:** lo sacás en ARCA con tu clave fiscal (eso no se puede evitar). Cuando lo descargás, Factu lo encuentra solo en Descargas.
 - **Punto de venta:** Factu le pregunta a ARCA cuáles tenés y lo elegís de una lista.
 
+## Actualizar
+
+Cuando hay una versión nueva, Factu lo avisa arriba al abrirse. Tocás **Actualizar** y se descarga de este repo, se instala y se vuelve a abrir sola. Tus datos y certificados no se tocan.
+
+Si ya la tenías instalada antes de que existiera este botón, actualizala a mano una última vez: en Mac con `git pull` y `./mac/construir.sh`; en Windows, bajando el ZIP de nuevo.
+
 ## Tus datos
 
 Todo queda en tu computadora, incluida tu clave privada (`certs/`):
@@ -94,6 +100,8 @@ Todo queda en tu computadora, incluida tu clave privada (`certs/`):
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt lxml
 .venv/bin/python -m unittest discover -b tests
 ```
+
+Para publicar una versión, subí el número de `version.json` y escribí ahí las novedades: las apps instaladas lo ven al abrirse.
 
 ## Licencia
 

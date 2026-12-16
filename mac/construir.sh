@@ -11,7 +11,7 @@ TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp emitir_factura_e.py arca.py firmas.py pdf.py app_web.py configuracion.py leer_factura.py app.html requirements.txt "$APP/Contents/Resources/"
+cp emitir_factura_e.py arca.py firmas.py pdf.py app_web.py configuracion.py leer_factura.py actualizar.py version.json app.html requirements.txt "$APP/Contents/Resources/"
 .venv/bin/python mac/icono.py "$TMP/1024.png"
 mkdir "$TMP/Factu.iconset"
 for t in 16 32 128 256 512; do

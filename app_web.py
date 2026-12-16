@@ -18,10 +18,35 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-import requests
+
+def _usar_version_actualizada() -> None:
+    """Si el botón «Actualizar» dejó una versión más nueva en la carpeta de datos, arranca esa."""
+    datos = os.environ.get("FACTU_DATOS")
+    aqui = Path(__file__).resolve().parent
+    if __name__ != "__main__" or not datos:
+        return
+    nueva = Path(datos) / "codigo"
+    if nueva.resolve() == aqui or not (nueva / "app_web.py").exists():
+        return
+    version = lambda d: json.loads((d / "version.json").read_text(encoding="utf-8")).get("version", 0)
+    try:
+        mas_nueva = version(nueva) > version(aqui)
+    except (OSError, ValueError, AttributeError):
+        return
+    if mas_nueva:
+        import runpy
+        sys.path.insert(0, str(nueva))
+        runpy.run_path(str(nueva / "app_web.py"), run_name="__main__")
+        sys.exit(0)
+
+
+_usar_version_actualizada()
 
 import base64
 
+import requests
+
+import actualizar
 import configuracion
 import leer_factura
 import emitir_factura_e as fe
@@ -111,6 +136,18 @@ class Servicio:
         self.apps = {}
         (self.base / "estado" / f"ta-{datos['entorno']}.json").unlink(missing_ok=True)
         return self.ajustes()
+
+    def datos_propios(self) -> Path | None:
+        return Path(os.environ["FACTU_DATOS"]) if os.environ.get("FACTU_DATOS") else None
+
+    def version(self, _entorno: str = "") -> dict:
+        return actualizar.consultar(self.datos_propios())
+
+    def actualizar(self, _datos: dict) -> dict:
+        try:
+            return actualizar.instalar(self.datos_propios())
+        except actualizar.NoSePudo as e:
+            raise fe.Freno(str(e))
 
     def leer_factura(self, datos: dict) -> dict:
         """Autocompleta tus datos desde una factura anterior. El PDF no se guarda."""
@@ -261,12 +298,12 @@ def crear_servidor(servicio: Servicio, token: str, puerto: int = 0) -> Threading
             # El Host evita que otra web llegue acá por DNS rebinding.
             return self.headers.get("Host") == f"127.0.0.1:{self.server.server_port}"
 
-        def api(self, funcion, *args):
+        def api(self, funcion, *args, bloquear=True):
             if not secrets.compare_digest(self.headers.get("X-Token", ""), token):
                 return self.responder(403, b'{"error":"Recarga la pagina desde el lanzador."}')
             codigo = 400
             try:
-                with servicio.lock:
+                with servicio.lock if bloquear else contextlib.nullcontext():
                     salida = funcion(*args)
                 codigo = 200
             except (fe.Freno, ArcaError) as e:
@@ -296,6 +333,8 @@ def crear_servidor(servicio: Servicio, token: str, puerto: int = 0) -> Threading
                 return self.api(servicio.buscar_certificado, entorno)
             if url.path == "/api/puntos":
                 return self.api(servicio.puntos, entorno)
+            if url.path == "/api/version":  # sin el candado: no frena la app si GitHub tarda
+                return self.api(servicio.version, entorno, bloquear=False)
             if url.path == "/api/paises":
                 return self.api(servicio.paises, entorno)
             self.responder(404, b"{}")
@@ -306,7 +345,8 @@ def crear_servidor(servicio: Servicio, token: str, puerto: int = 0) -> Threading
                      "/api/abrir": servicio.abrir, "/api/ajustes": servicio.guardar_ajustes,
                      "/api/pedido": servicio.pedido, "/api/certificado": servicio.certificado,
                      "/api/verificar": servicio.verificar, "/api/leer_factura": servicio.leer_factura,
-                     "/api/usar_certificado": servicio.usar_certificado, "/api/punto": servicio.elegir_punto}
+                     "/api/usar_certificado": servicio.usar_certificado, "/api/punto": servicio.elegir_punto,
+                     "/api/actualizar": servicio.actualizar, "/api/reiniciar": reiniciar}
             largo = int(self.headers.get("Content-Length") or 0)
             if not self.permitido() or self.path not in rutas or largo > (8_000_000 if self.path == "/api/leer_factura" else 100_000):
                 return self.responder(403, b"{}")
@@ -316,8 +356,22 @@ def crear_servidor(servicio: Servicio, token: str, puerto: int = 0) -> Threading
                 return self.responder(400, b"{}")
             self.api(rutas[self.path], datos)
 
+    def reiniciar(_datos: dict) -> dict:
+        if not (Path(os.environ.get("FACTU_DATOS", "-")) / "codigo" / "app_web.py").exists():
+            raise fe.Freno("No hay una versión nueva instalada.")
+
+        def despues():  # cuando ya se respondió; main() hace el resto al salir de serve_forever
+            import time
+            time.sleep(0.3)
+            servidor.reiniciar = True
+            servidor.shutdown()
+        threading.Thread(target=despues, daemon=True).start()
+        return {"ok": True}
+
     Manejador.lock = servicio.lock
-    return ThreadingHTTPServer(("127.0.0.1", puerto), Manejador)
+    servidor = ThreadingHTTPServer(("127.0.0.1", puerto), Manejador)
+    servidor.reiniciar = False
+    return servidor
 
 
 def main():
@@ -327,11 +381,14 @@ def main():
     ap.add_argument("--sin-navegador", action="store_true")
     ap.add_argument("--vigilar-stdin", action="store_true", help="cerrarse cuando se cierra la app")
     a = ap.parse_args()
-    token = secrets.token_urlsafe(24)
-    servidor = crear_servidor(Servicio(), token, a.puerto)
+    # Al reiniciar después de actualizar se conservan puerto y clave: la ventana solo recarga.
+    reinicio = os.environ.pop("FACTU_TOKEN", "")
+    token = reinicio or secrets.token_urlsafe(24)
+    puerto = a.puerto or int(os.environ.pop("FACTU_PUERTO", "0") or 0)
+    servidor = crear_servidor(Servicio(), token, puerto)
     url = f"http://127.0.0.1:{servidor.server_port}/?t={token}"
     print(f"Factu abierta en {url}\nPara cerrarla, cerrá esta ventana.", flush=True)
-    if not a.sin_navegador:
+    if not a.sin_navegador and not reinicio:
         webbrowser.open(url)
     if a.vigilar_stdin:
         def vigilar():
@@ -343,6 +400,10 @@ def main():
         servidor.serve_forever()
     except KeyboardInterrupt:
         pass
+    if servidor.reiniciar:
+        servidor.server_close()
+        servidor.RequestHandlerClass.lock.acquire()  # que termine lo que esté en curso con ARCA
+        actualizar.reiniciar(servidor.server_port, token)
 
 
 if __name__ == "__main__":
