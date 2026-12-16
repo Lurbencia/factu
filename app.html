@@ -20,6 +20,7 @@ label{display:block;font-size:13px;font-weight:700;color:var(--suave);margin:12p
 #ajustes li{margin:0 0 6px}
 #ajustes h3{font-size:15px;margin:16px 0 4px}
 textarea{width:100%;padding:10px 12px;border:2px solid var(--linea);border-radius:10px;font:12px ui-monospace,Menlo,monospace;color:var(--tinta)}
+#buscar_pais{margin-bottom:6px}
 input,select{width:100%;padding:10px 12px;border:2px solid var(--linea);border-radius:10px;background:#fff;color:var(--tinta);font:inherit;font-weight:600}
 input:focus,select:focus{outline:0;border-color:var(--verde);background:var(--verde-claro)}
 input[type=checkbox]{width:18px;height:18px;margin:0 8px 0 0;accent-color:var(--tinta);vertical-align:-4px}
@@ -162,7 +163,7 @@ td button{padding:4px 10px;font-size:12px}
     <label for="domicilio">Domicilio</label>
     <input id="domicilio" maxlength="300" required>
     <div class="dos">
-      <div><label for="pais">País</label><select id="pais" required></select></div>
+      <div><label for="pais">País</label><input id="buscar_pais" type="search" placeholder="Buscar país…" aria-label="Buscar país" autocomplete="off"><select id="pais" required></select></div>
       <div><label for="cuit">Tipo de cliente (CUIT país)</label><select id="cuit" required></select></div>
     </div>
     <label for="idimp">ID impositivo del cliente (opcional)</label>
@@ -220,6 +221,20 @@ async function api(ruta, cuerpo){
 function decir(texto,clase){ $("avisos").hidden=!texto; $("mensaje").textContent=texto||""; $("mensaje").className=clase||""; if(texto)$("avisos").scrollIntoView({block:"nearest"}); }
 function opciones(sel, lista, valor, texto){ sel.replaceChildren(...lista.map(x=>new Option(texto(x),valor(x)))); }
 
+const sinAcentos=t=>t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
+function ponerPaises(filtro){
+  const q=sinAcentos(filtro||"");
+  const l=listas.paises.filter(p=>sinAcentos(p.nombre).includes(q));
+  l.sort((a,b)=>sinAcentos(b.nombre).startsWith(q)-sinAcentos(a.nombre).startsWith(q));  // primero los que empiezan así
+  opciones($("pais"),[{codigo:"",nombre:l.length?"Elegí un país":"No hay países con ese nombre"},...l],p=>p.codigo,p=>p.nombre);
+  return l;
+}
+function buscarPais(){
+  const antes=$("pais").value, l=ponerPaises($("buscar_pais").value);
+  // Escribiendo, queda elegido el primer resultado; al borrar, se conserva el que estaba.
+  $("pais").value=$("buscar_pais").value.trim()?(l[0]?.codigo??""):antes;
+  if($("pais").value!==antes) ponerCuits();
+}
 function ponerCuits(elegido){
   const nombre=$("pais").selectedOptions[0]?.text;
   let l=listas.cuits.filter(c=>c.nombre.startsWith(nombre+" -"));
@@ -230,6 +245,7 @@ function ponerCuits(elegido){
 function cargarCliente(c){
   $("nombre").value=c?.nombre||""; $("domicilio").value=c?.domicilio||"";
   $("idimp").value=c?.id_impositivo||"";
+  $("buscar_pais").value=""; ponerPaises();
   $("pais").value=c?String(c.pais):"";
   ponerCuits(c?.cuit_pais);
   $("editor").open=!c;
@@ -305,7 +321,7 @@ async function cargar(e){
   pintarHistorial();
   $("revisar").disabled=true;
   listas=await api("/api/paises?entorno="+entorno);
-  opciones($("pais"),[{codigo:"",nombre:"Elegí un país"},...listas.paises],p=>p.codigo,p=>p.nombre);
+  ponerPaises();
   $("fecha").value=estado.hoy;
   $("descripcion").value=estado.factura.descripcion; $("forma").value=estado.factura.forma_pago; $("incoterms").value=estado.factura.incoterms||"";
   ponerClientes();
@@ -315,6 +331,8 @@ async function cargar(e){
 $("prueba").onchange=()=>cargar($("prueba").checked?"homo":"prod").catch(e=>decir(e.message,"mal"));
 $("elegido").onchange=()=>{ cargarCliente(estado.clientes.find(c=>c.nombre===$("elegido").value)); ocultarResumen(); };
 $("pais").onchange=()=>ponerCuits();
+$("buscar_pais").oninput=buscarPais;
+$("buscar_pais").onkeydown=ev=>{ if(ev.key==="Enter") ev.preventDefault(); };  // que Enter no mande la factura a revisar
 $("formulario").oninput=ocultarResumen;
 $("guardar").onclick=async()=>{ try{ const c=cliente(); estado.clientes=await api("/api/clientes",c); ponerClientes(c.nombre.trim()); decir("Cliente guardado.","ok"); }catch(e){decir(e.message,"mal")} };
 $("borrar").onclick=async()=>{ const n=$("elegido").value; if(!n||!confirm("¿Quitar a "+n+" de la lista?"))return; try{ estado.clientes=await api("/api/clientes/borrar",{nombre:n}); ponerClientes(); }catch(e){decir(e.message,"mal")} };
